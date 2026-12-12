@@ -13,6 +13,7 @@ import tabpackage.optim
 import torch
 from torch.nn import functional as F
 
+from bonus import SplineCosineEmbeddingsPack, supervised_edges
 from lib.data import build_data, load_info
 from lib.metrics import compute_metrics
 from tabpack import PiecewiseLinearEmbeddingsPack
@@ -36,12 +37,15 @@ def compute_bin_edges(train_x, n_bins):
     return bin_edges
 
 
-def make_pack_configs(train_x, embedding_type, n_models, seed):
+def make_pack_configs(
+    train_x, embedding_type, n_models, seed, *, train_y=None, spline_scales=(1.0,)
+):
     embedding_classes = {
         "cosine": tabpackage.nn.CosineEmbeddingsPack,
         "ple": PiecewiseLinearEmbeddingsPack,
+        "spline-cosine": SplineCosineEmbeddingsPack,
     }
-    shared_embedding_config: dict[str, type | int] = {
+    shared_embedding_config: dict[str, object] = {
         "type": embedding_classes[embedding_type]
     }
     rng = random.Random(seed)
@@ -54,17 +58,26 @@ def make_pack_configs(train_x, embedding_type, n_models, seed):
         bin_rng = random.Random(seed + 1)
         counts = bin_rng.choices([8, 16, 32, 64, 128], k=n_models)
         shared_embedding_config["max_bins"] = max(counts)
+    elif embedding_type == "spline-cosine":
+        max_bins = 16
+        shared_embedding_config.update(
+            max_bins=max_bins,
+            bin_edges=supervised_edges(train_x, train_y, max_bins),
+        )
+        scales = random.Random(seed + 2).choices(spline_scales, k=n_models)
 
     per_model_hyperparameters = []
     for i in range(n_models):
         embedding = {"d_embedding": rng.randint(8, 32)}
         init_scale = loguniform(0.01, 10.0)
-        if embedding_type == "cosine":
-            embedding["init_scale"] = init_scale
-        else:
+        if embedding_type == "ple":
             embedding["bin_edges"] = [
                 e.cpu() for e in compute_bin_edges(train_x, counts[i])
             ]
+        else:
+            embedding["init_scale"] = init_scale
+            if embedding_type == "spline-cosine":
+                embedding["spline_scale"] = scales[i]
         per_model_hyperparameters.append(
             {
                 "model": {
@@ -132,7 +145,12 @@ def train(config):
 
     embedding_type = config["embedding"]
     embedding, per_model_hyperparameters = make_pack_configs(
-        x["train"], embedding_type, config["n_models"], seed
+        x["train"],
+        embedding_type,
+        config["n_models"],
+        seed,
+        train_y=datasets["train"]["y"],
+        spline_scales=config.get("spline_scales", (1.0,)),
     )
     minimize = tabpackage.MetricDirection.MINIMIZE
     eval_criterion = tabpackage.EvalCriterionConfig(
