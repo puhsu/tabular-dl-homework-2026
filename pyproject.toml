@@ -5,6 +5,7 @@ requires-python = ">=3.12,<3.15"
 dependencies = [
     "cyclopts",
     "numpy",
+    "scikit-learn>=1.10.0",
     "tabpackage>=0.0.1",
     "torch",
 ]

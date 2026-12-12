@@ -1,0 +1,21 @@
+TABULAR DL HOMEWORK
+Main and bonus experiments
+====================================
+
+   Dataset               Model        Metric      Val     Test  Time (sec)   Device
+california         kumo-medium          rmse 0.387594 0.367778   47.945750 Tesla T4
+california    tabpack-adaptive          rmse 0.421642 0.408419  439.907083 Tesla T4
+california tabpack-target-warp          rmse 0.421642 0.408419  421.259605 Tesla T4
+california      tabpack-cosine          rmse 0.421804 0.410398  337.550506 Tesla T4
+california   tabpack-hybrid-v3          rmse 0.425802 0.419136  418.197247 Tesla T4
+california      tabpack-hybrid          rmse 0.425857 0.416059  346.388772 Tesla T4
+california   tabpack-hybrid-v2          rmse 0.425905 0.415768  368.244595 Tesla T4
+california     tabpack-fourier          rmse 0.426353 0.419841  325.271891 Tesla T4
+california         tabpack-ple          rmse 0.432867 0.427274  362.489903 Tesla T4
+      otto         kumo-medium cross-entropy 0.408542 0.398611  387.828505 Tesla T4
+      otto      tabpack-hybrid cross-entropy 0.444241 0.441865 1867.254711 Tesla T4
+      otto    tabpack-adaptive cross-entropy 0.446369 0.441044 2913.490873 Tesla T4
+      otto   tabpack-hybrid-v3 cross-entropy 0.447073 0.444170 2119.589056 Tesla T4
+      otto         tabpack-ple cross-entropy 0.447794 0.443332 1942.184421 Tesla T4
+      otto tabpack-target-warp cross-entropy 0.454857 0.450327 3042.494761 Tesla T4
+      otto      tabpack-cosine cross-entropy 0.455287 0.451880 1862.297276 Tesla T4

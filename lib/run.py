@@ -12,7 +12,7 @@ import train_tabpack
 from lib import experiment
 
 DATASETS = {"california": "rmse", "otto": "cross-entropy"}
-MODELS = ("tabpack-cosine", "tabpack-ple", "kumo-medium")
+MODELS = ("tabpack-cosine", "tabpack-ple", "kumo-medium", "tabpack-adaptive")
 
 
 def main(exp: Path | None = None, *, colab: bool = False, force: bool = False):

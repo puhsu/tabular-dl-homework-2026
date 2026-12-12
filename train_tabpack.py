@@ -13,6 +13,8 @@ import tabpackage.optim
 import torch
 from torch.nn import functional as F
 
+from target_warp import make_target_warp_configs
+from adaptive_embeddings import make_adaptive_configs
 from lib.data import build_data, load_info
 from lib.metrics import compute_metrics
 from tabpack import PiecewiseLinearEmbeddingsPack
@@ -131,9 +133,29 @@ def train(config):
         output_type = "probabilities"
 
     embedding_type = config["embedding"]
-    embedding, per_model_hyperparameters = make_pack_configs(
-        x["train"], embedding_type, config["n_models"], seed
-    )
+    if embedding_type == "adaptive":
+        embedding, per_model_hyperparameters = make_adaptive_configs(
+            train_x=x["train"],
+            train_y=train_y,
+            task_type=task["type"],
+            n_models=config["n_models"],
+            seed=seed,
+            base_factory=make_pack_configs,
+            quantile_factory=compute_bin_edges,
+        )
+    elif embedding_type == "target-warp":
+        embedding, per_model_hyperparameters = make_target_warp_configs(
+            train_x=x["train"],
+            train_y=train_y,
+            task_type=task["type"],
+            n_models=config["n_models"],
+            seed=seed,
+            base_factory=make_pack_configs,
+        )
+    else:
+        embedding, per_model_hyperparameters = make_pack_configs(
+            x["train"], embedding_type, config["n_models"], seed
+        )
     minimize = tabpackage.MetricDirection.MINIMIZE
     eval_criterion = tabpackage.EvalCriterionConfig(
         dataset="val", metric="loss", metric_direction=minimize
