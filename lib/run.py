@@ -13,6 +13,7 @@ from lib import experiment
 
 DATASETS = {"california": "rmse", "otto": "cross-entropy"}
 MODELS = ("tabpack-cosine", "tabpack-ple", "kumo-medium")
+BONUS_MODELS = ("tabpack-fourier", "tabpack-paired")
 
 
 def main(exp: Path | None = None, *, colab: bool = False, force: bool = False):
@@ -23,7 +24,12 @@ def main(exp: Path | None = None, *, colab: bool = False, force: bool = False):
     ]
     if exp is not None:
         exp = exp.resolve().relative_to(Path.cwd())
-        if exp not in paths:
+        bonus_paths = [
+            Path("experiments") / dataset / model
+            for dataset in DATASETS
+            for model in BONUS_MODELS
+        ]
+        if exp not in paths and exp not in bonus_paths:
             raise ValueError(f"Unknown homework experiment: {exp}")
         paths = [exp]
 
