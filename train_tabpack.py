@@ -13,8 +13,10 @@ import tabpackage.optim
 import torch
 from torch.nn import functional as F
 
+from fourier_ple import FourierPLEPack
 from lib.data import build_data, load_info
 from lib.metrics import compute_metrics
+from paired_ple import PairedPLEPack
 from tabpack import PiecewiseLinearEmbeddingsPack
 
 
@@ -40,6 +42,8 @@ def make_pack_configs(train_x, embedding_type, n_models, seed):
     embedding_classes = {
         "cosine": tabpackage.nn.CosineEmbeddingsPack,
         "ple": PiecewiseLinearEmbeddingsPack,
+        "fourier": FourierPLEPack,
+        "paired": PairedPLEPack,
     }
     shared_embedding_config: dict[str, type | int] = {
         "type": embedding_classes[embedding_type]
@@ -49,7 +53,7 @@ def make_pack_configs(train_x, embedding_type, n_models, seed):
     def loguniform(low, high):
         return math.exp(rng.uniform(math.log(low), math.log(high)))
 
-    if embedding_type == "ple":
+    if embedding_type in ("ple", "fourier", "paired"):
         # A separate stream keeps backbone/optimizer draws paired with the cosine run.
         bin_rng = random.Random(seed + 1)
         counts = bin_rng.choices([8, 16, 32, 64, 128], k=n_models)
@@ -78,6 +82,14 @@ def make_pack_configs(train_x, embedding_type, n_models, seed):
                     "muon_lr": loguniform(0.001, 0.1),
                 },
             }
+        )
+    if embedding_type == "fourier":
+        shared_embedding_config.update(
+            FourierPLEPack.fit_config(per_model_hyperparameters)
+        )
+    elif embedding_type == "paired":
+        shared_embedding_config.update(
+            PairedPLEPack.fit_config(train_x, per_model_hyperparameters)
         )
     return shared_embedding_config, per_model_hyperparameters
 
